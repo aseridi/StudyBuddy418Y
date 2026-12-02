@@ -8,6 +8,7 @@ import Link from 'next/link'
 import { Button } from '@/components/ui/Button'
 import { ArrowLeft, Pencil, Trash2, Calendar, Flag } from 'lucide-react'
 import { getStatusStyle } from '@/lib/assignment-status'
+import { DraftCheck } from '@/components/assignments/DraftCheck'
 
 type AssignmentWithCourse = Tables<'assignments'> & {courses: {name: string} | null }
 
@@ -148,6 +149,7 @@ export default function AssignmentDetailPage() {
                     </div>
                 )}
             </div>
+            <DraftCheck assignmentId={id} />
         </div>
     )
 }

@@ -68,6 +68,7 @@ export type Database = {
           work_submitted: boolean | null
           work_validated: boolean | null
         }
+        ComputedFields: never
         Insert: {
           actual_hours?: number | null
           course_id: string
@@ -166,6 +167,7 @@ export type Database = {
           updated_at: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           all_day?: boolean | null
           assignment_id?: string | null
@@ -236,6 +238,7 @@ export type Database = {
           session_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           content: string
           created_at?: string | null
@@ -286,6 +289,7 @@ export type Database = {
           updated_at: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           course_id?: string | null
           created_at?: string | null
@@ -339,6 +343,7 @@ export type Database = {
           updated_at: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           code?: string | null
           color?: string | null
@@ -390,6 +395,7 @@ export type Database = {
           material_id: string
           topics: string[] | null
         }
+        ComputedFields: never
         Insert: {
           chunk_index: number
           chunk_text: string
@@ -450,6 +456,7 @@ export type Database = {
           updated_at: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           course_id: string
           created_at?: string | null
@@ -529,6 +536,7 @@ export type Database = {
           title: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           assignment_id?: string | null
           channel: string
@@ -593,6 +601,7 @@ export type Database = {
           timezone: string | null
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           current_semester?: string | null
@@ -638,6 +647,7 @@ export type Database = {
           updated_at: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           context_summary?: string | null
           course_id?: string | null
@@ -706,9 +716,11 @@ export type Database = {
           user_id: string
           validation_feedback: string | null
           validation_score: number | null
+          validation_suggestions: string[]
           validation_timestamp: string | null
           word_count: number | null
         }
+        ComputedFields: never
         Insert: {
           assignment_id: string
           content?: string | null
@@ -723,6 +735,7 @@ export type Database = {
           user_id: string
           validation_feedback?: string | null
           validation_score?: number | null
+          validation_suggestions?: string[]
           validation_timestamp?: string | null
           word_count?: number | null
         }
@@ -740,6 +753,7 @@ export type Database = {
           user_id?: string
           validation_feedback?: string | null
           validation_score?: number | null
+          validation_suggestions?: string[]
           validation_timestamp?: string | null
           word_count?: number | null
         }
