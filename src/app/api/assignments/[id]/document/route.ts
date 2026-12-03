@@ -1,7 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { isUuid } from '@/lib/utils'
-import { error } from 'console'
 
 export async function PATCH(
     request: NextRequest,
