@@ -69,6 +69,18 @@ export function DraftCheck({assignmentId}: Props) {
             setChecking(false)
         }
     }
+
+    async function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
+        const picked = e.target.files?.[0]
+        if(!picked) return
+        if(picked.size > 200_000) {
+            setError('file is too large (max 200 kb)')
+            return
+        }
+        setError('')
+        setDraft(await picked.text())
+        e.target.value = ''
+    }
     return (
         <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
             <h2 className="text-lg font-semibold text-gray-900">Check my draft</h2>
@@ -77,6 +89,13 @@ export function DraftCheck({assignmentId}: Props) {
             </p>
 
             <label htmlFor="draft" className="sr-only">Draft</label>
+            <input
+                type="file"
+                accept=".c, .h, .cpp, .py, .java, .js, .ts, .txt, .md, .tsx, .css"
+                onChange={handleFile}
+                aria-label="Load draft from file"
+                className="mt-4 block w-full text-sm text-gray-700 file:mr-3 file:rounded-lg file:border-0 file:bg-blue-50 file:px-4 file:py-2 file:text-sm file:font-medium file:text-blue-700 hover:file:bg-blue-100"
+            />
             <textarea
                 id="draft"
                 value={draft}
