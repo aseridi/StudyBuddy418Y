@@ -22,7 +22,7 @@ export async function POST(request: NextRequest,
     try {
         body = await request.json()
     } catch {
-        return NextResponse.json({error: 'invalud JSON'}, {status: 400})
+        return NextResponse.json({error: 'invalid JSON'}, {status: 400})
     }
 
     if(typeof body.content !== 'string') {
@@ -38,7 +38,7 @@ export async function POST(request: NextRequest,
 
     const {data: assignment, error: assignmentError} = await supabase
     .from('assignments')
-    .select('id, title, description')
+    .select('id, title, description, material_id')
     .eq('id', id)
     .eq('user_id', user.id)
     .single()
@@ -47,10 +47,23 @@ export async function POST(request: NextRequest,
         return NextResponse.json({error: 'Assignment not found'}, { status: 404})
     }
 
+    let documentText: string | null = null
+    if(assignment.material_id) {
+        const {data: material} = await supabase
+        .from('materials')
+        .select('raw_text')
+        .eq('id', assignment.material_id)
+        .eq('user_id', user.id)
+        .single()
+    
+        documentText = material?.raw_text ?? null
+    }
+
 
     const input: DraftCheckInput = {
         title: assignment.title,
         description: assignment.description,
+        document: documentText,
         draft: content
     }
 
