@@ -1,5 +1,6 @@
 import { createAdminClient } from '@/lib/supabase/admin'
 import { NextResponse, type NextRequest } from 'next/server'
+import { emailRemindersOn } from '@/lib/notifications-preferences'
 import { Resend } from 'resend'
 
 
@@ -34,7 +35,7 @@ export async function GET(request:NextRequest) {
 
     const { data: due, error: dueError} = await admin
     .from('assignments')
-    .select('id, title, due_date, user_id, courses(name, is_active), profiles(email, notification_email, timezone)')
+    .select('id, title, due_date, user_id, courses(name, is_active), profiles(email, notification_email, timezone, notification_preferences)')
     .gte('due_date', now.toISOString())
     .lte('due_date', in7d.toISOString())
     .or('status.is.null,status.neq.completed')
@@ -82,6 +83,7 @@ export async function GET(request:NextRequest) {
         const profile = items[0].profiles
         const to = profile?.notification_email || profile?.email
         if (!to) continue
+        if(!emailRemindersOn(profile?.notification_preferences ?? null)) continue
 
         const lines = items
             .map((a) => `<li><strong>${escapeHtml(a.title)}</strong> (${escapeHtml(a.courses?.name ?? 'No course')}), 
