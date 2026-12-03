@@ -711,6 +711,8 @@ export type Database = {
           id: string
           is_validated: boolean | null
           line_count: number | null
+          requirements_met: string[]
+          requirements_missing: string[]
           silenced_notifications: boolean | null
           submission_type: string
           user_id: string
@@ -730,6 +732,8 @@ export type Database = {
           id?: string
           is_validated?: boolean | null
           line_count?: number | null
+          requirements_met?: string[]
+          requirements_missing?: string[]
           silenced_notifications?: boolean | null
           submission_type: string
           user_id: string
@@ -748,6 +752,8 @@ export type Database = {
           id?: string
           is_validated?: boolean | null
           line_count?: number | null
+          requirements_met?: string[]
+          requirements_missing?: string[]
           silenced_notifications?: boolean | null
           submission_type?: string
           user_id?: string

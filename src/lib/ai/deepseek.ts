@@ -32,7 +32,7 @@ export type ChatInput = {
 export type ChatResult = { answer: string; materialIds: string[] }
 
 export type DraftCheckInput = {title: string; description: string | null; document?: string | null; draft: string}
-export type DraftCheckResult = {score: number; feedback: string; suggestions: string[]}
+export type DraftCheckResult = {score: number; feedback: string; suggestions: string[]; met: string[]; missing: string[]}
 
 
 export async function summarizeMaterial(input: SummaryInput): Promise<SummaryResult> {
@@ -143,7 +143,8 @@ export async function checkDraft(input: DraftCheckInput): Promise<DraftCheckResu
       role: 'system',
       content:
       'you check the assignment draft against the assignment requirements. ' +
-      'reply with JSON only: {"score": number, "feedback": string, "suggestions": string[]} ' +
+      'reply with JSON only: {"score": number, "feedback": string, "suggestions": string[], "met": string[], "missing": string[]} ' +
+      'met: each requirement the draft satisfies. missing: each requirement that is missing or weak, saying which. ' +
       'if an assignment document is given treat it as the requirements. ' +
       'keep the score between 0 and 1, and the feedback between 2-4 sentences, and 2-5 suggestions ' +
       'Do not rewrite or complete the work for the student; point out what to improve. ' + 
@@ -175,6 +176,8 @@ export async function checkDraft(input: DraftCheckInput): Promise<DraftCheckResu
     }
     const score = Math.min(1, Math.max(0, parsed.score))
     const suggestions = Array.isArray(parsed.suggestions) ? parsed.suggestions.map(String) : []
+    const met = Array.isArray(parsed.met) ? parsed.met.map(String) : []
+    const missing = Array.isArray(parsed.missing) ? parsed.missing.map(String) : []
 
-    return { score, feedback: parsed.feedback, suggestions}
+    return { score, feedback: parsed.feedback, suggestions, met, missing}
 }

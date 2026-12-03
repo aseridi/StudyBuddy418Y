@@ -137,8 +137,27 @@ export function DraftCheck({assignmentId}: Props) {
                                     )}
                                 </div>
                                 <p className="mt-2 text-sm text-gray-700">{c.validation_feedback}</p>
+                                {c.requirements_met.length > 0 && (
+                                    <div className="mt-3">
+                                        <p className="text-xs font-semibold uppercase tracking-wide text-green-700">Met</p>
+                                        <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-gray-700">
+                                            {c.requirements_met.map((r, i) => <li key={i}>{r}</li>)}
+                                        </ul>
+                                    </div>
+                                )}
+                                {c.requirements_missing.length > 0 && (
+                                    <div className="mt-3">
+                                        <p className="text-xs font-semibold uppercase tracking-wide text-red-700">Missing or weak</p>
+                                        <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-gray-700">
+                                            {c.requirements_missing.map((r, i) => <li key={i}>{r}</li>)}
+                                        </ul>
+                                    </div>
+                                )}
                                 {c.validation_suggestions.length > 0 && (
-                                    <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-gray-700">
+                                    <p className="mt-3 text-xs font-semibold uppercase tracking-wide text-gray-500">Suggestions</p>
+                                )}
+                                {c.validation_suggestions.length > 0 && (
+                                    <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-gray-700">
                                         {c.validation_suggestions.map((s, i) => <li key={i}>{s}</li>)}
                                     </ul>
                                 )}
