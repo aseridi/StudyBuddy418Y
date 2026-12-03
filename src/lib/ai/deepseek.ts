@@ -16,12 +16,12 @@ export function createDeepSeekClient() {
 
 const MAX_CHARS = 40_000
 const MAX_CHAT_CHARS = 100_000
+const MAX_DOC_CHARS = 20_000
 
 export type SummaryInput = { title: string; materialType: string; text: string }
 export type SummaryResult = { summary: string; topics: string[] }
 
 export type ChatMaterial = { id: string; title: string; text: string }
-
 export type ChatInput = {
   course: { name: string; code: string | null }
   materials: ChatMaterial[]
@@ -29,8 +29,11 @@ export type ChatInput = {
   history: { role: 'user' | 'assistant'; content: string }[]
   question: string
 }
-
 export type ChatResult = { answer: string; materialIds: string[] }
+
+export type DraftCheckInput = {title: string; description: string | null; document?: string | null; draft: string}
+export type DraftCheckResult = {score: number; feedback: string; suggestions: string[]}
+
 
 export async function summarizeMaterial(input: SummaryInput): Promise<SummaryResult> {
   const client = createDeepSeekClient()
@@ -125,3 +128,53 @@ export async function answerStudyQuestion(input: ChatInput): Promise<ChatResult>
   return { answer: parsed.answer, materialIds }
 }
 
+
+export async function checkDraft(input: DraftCheckInput): Promise<DraftCheckResult> {
+  const client = createDeepSeekClient()
+  const text = input.draft
+  const doc = input.document ? `\n\nAssignment document:\n${input.document.slice(0, MAX_DOC_CHARS)}` : ''
+  const completion = await client.chat.completions.create({
+  model: MODELS.fast,
+  response_format: { type: 'json_object' },
+  // @ts-expect-error DeepSeek-only param, not in the openai SDK types
+  thinking: {type: 'disabled' },
+  messages: [
+    {
+      role: 'system',
+      content:
+      'you check the assignment draft against the assignment requirements. ' +
+      'reply with JSON only: {"score": number, "feedback": string, "suggestions": string[]} ' +
+      'if an assignment document is given treat it as the requirements. ' +
+      'keep the score between 0 and 1, and the feedback between 2-4 sentences, and 2-5 suggestions ' +
+      'Do not rewrite or complete the work for the student; point out what to improve. ' + 
+      'score: how well the draft meets the requirements (1= fully meets them).'
+    },
+    {
+      role: 'user',
+      content: `Title: ${input.title}\nDescription: ${input.description ?? '(none)'}\n${doc}\n\nDraft: ${text}`,
+    },
+  ],
+})
+
+  const content = completion.choices[0]?.message.content
+  if(!content) throw new Error('Empty response from DeepSeek')
+  
+    let parsed 
+    try {
+      parsed = JSON.parse(content)
+    } catch {
+      console.error('DeepSeek returned invalid JSON', {
+        finishReason: completion.choices[0]?.finish_reason,
+        content,
+      })
+      throw new Error('DeepSeek returned invalid JSON')
+    }
+
+    if(typeof parsed.score !== 'number' || typeof parsed.feedback !== 'string') {
+      throw new Error('Unexpected response shape from DeepSeek')
+    }
+    const score = Math.min(1, Math.max(0, parsed.score))
+    const suggestions = Array.isArray(parsed.suggestions) ? parsed.suggestions.map(String) : []
+
+    return { score, feedback: parsed.feedback, suggestions}
+}
