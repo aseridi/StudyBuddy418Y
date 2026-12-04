@@ -26,10 +26,14 @@ export function AssignmentForm({ assignment }: Props) {
   const [loading, setLoading] = useState(false)
 
   const [courses, setCourses] = useState<Tables<'courses'>[]>([])
+  const [coursesLoaded, setCoursesLoaded] = useState(false)
 
   useEffect(() => {
     createClient().from('courses').select('*').order('name')
-      .then(({ data }) => setCourses(data ?? []))
+      .then(({ data }) => {
+        setCourses(data ?? [])
+        setCoursesLoaded(true)
+      })
   }, [])
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -56,6 +60,7 @@ export function AssignmentForm({ assignment }: Props) {
   }
 
   const backHref = assignment ? `/assignments/${assignment.id}` : '/assignments'
+  const noCourses = coursesLoaded && courses.length ===0
   const selectClass = 'flex h-10 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500'
 
 
@@ -70,62 +75,72 @@ export function AssignmentForm({ assignment }: Props) {
           {assignment ? 'Edit assignment' : 'New assignment'}
         </h1>
 
-        <form className="space-y-4" onSubmit={handleSubmit}>
-          <Input
-            id="title"
-            label="Title"
-            type="text"
-            placeholder="e.g. Milestone 4 report"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            required
-          />
-
-          <div className="space-y-1">
-            <label htmlFor="course" className="block text-sm font-medium text-gray-700">Course</label>
-            <select id="course" className={selectClass} value={courseId} onChange={(e) => setCourseId(e.target.value)} required>
-              <option value="">Choose a course</option>
-              {courses.map((c) => (
-                <option key={c.id} value={c.id}>{c.name}</option>
-              ))}
-            </select>
+        {noCourses ? (
+          <div className="rounded-lg border-2 border-dashed border-gray-300 p-6 text-center">
+            <p className="text-gray-700">You need a course before adding an assignment.</p>
+            <Link href="/courses/new" className="mt-2 inline-block font-medium text-blue-600 hover:underline">
+              Add your first course
+            </Link>
           </div>
+        ) : (
 
-          <div className="grid gap-4 sm:grid-cols-2">
+          <form className="space-y-4" onSubmit={handleSubmit}>
             <Input
-              id="dueDate"
-              label="Due date"
-              type="datetime-local"
-              value={dueDate}
-              onChange={(e) => setDueDate(e.target.value)}
+              id="title"
+              label="Title"
+              type="text"
+              placeholder="e.g. Milestone 4 report"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
               required
             />
+
             <div className="space-y-1">
-              <label htmlFor="priority" className="block text-sm font-medium text-gray-700">Priority</label>
-              <select id="priority" className={`${selectClass} capitalize`} value={priority} onChange={(e) => setPriority(e.target.value)}>
-                {assignmentPriorities.map((p) => (
-                  <option key={p} value={p}>{p}</option>
+              <label htmlFor="course" className="block text-sm font-medium text-gray-700">Course</label>
+              <select id="course" className={selectClass} value={courseId} onChange={(e) => setCourseId(e.target.value)} required>
+                <option value="">Choose a course</option>
+                {courses.map((c) => (
+                  <option key={c.id} value={c.id}>{c.name}</option>
                 ))}
               </select>
             </div>
-          </div>
 
-          {error && (
-            <p className="rounded-lg bg-red-50 p-4 text-sm text-red-700">{error}</p>
-          )}
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Input
+                id="dueDate"
+                label="Due date"
+                type="datetime-local"
+                value={dueDate}
+                onChange={(e) => setDueDate(e.target.value)}
+                required
+              />
+              <div className="space-y-1">
+                <label htmlFor="priority" className="block text-sm font-medium text-gray-700">Priority</label>
+                <select id="priority" className={`${selectClass} capitalize`} value={priority} onChange={(e) => setPriority(e.target.value)}>
+                  {assignmentPriorities.map((p) => (
+                    <option key={p} value={p}>{p}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
 
-          <div className="flex justify-end gap-2 pt-2">
-            <Link
-              href={backHref}
-              className="inline-flex h-10 items-center rounded-lg border border-gray-300 bg-white px-4 text-sm font-medium text-gray-700 hover:bg-gray-50"
-            >
-              Cancel
-            </Link>
-            <Button type="submit" isLoading={loading}>
-              {assignment ? 'Save changes' : 'Add assignment'}
-            </Button>
-          </div>
-        </form>
+            {error && (
+              <p className="rounded-lg bg-red-50 p-4 text-sm text-red-700">{error}</p>
+            )}
+
+            <div className="flex justify-end gap-2 pt-2">
+              <Link
+                href={backHref}
+                className="inline-flex h-10 items-center rounded-lg border border-gray-300 bg-white px-4 text-sm font-medium text-gray-700 hover:bg-gray-50"
+              >
+                Cancel
+              </Link>
+              <Button type="submit" isLoading={loading}>
+                {assignment ? 'Save changes' : 'Add assignment'}
+              </Button>
+            </div>
+          </form>
+        )}
       </div>
     </div>
   )
