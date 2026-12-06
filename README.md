@@ -1,30 +1,91 @@
 # StudyBuddy418Y
 
-A team-built course platform: instructors create courses, share materials, publish assignments, and return feedback; students enroll, submit work, and track their own progress.
+StudyBuddy is an AI-assisted study planner for college students. A student keeps their courses and assignments in one private workspace, sees upcoming deadlines on a dashboard and weekly calendar, gets email reminders 7, 3 and 1 days before each due date, uploads lecture materials and generates AI summaries, asks an AI study assistant questions answered from their own materials, and checks a draft or code file against an assignment's requirements.
 
-The Next.js starter and Supabase libraries are installed. Application pages, authentication, database migrations, and feature APIs are not implemented yet. Empty folders are placeholders, not working routes.
+ICSI 418Y, Team 14. Live version: https://study-buddy418-y.vercel.app/
 
-Start with [the current audit and first team assignments](docs/TEAM_START.md). The [architecture proposal](docs/ARCHITECTURE.md), [backlog](docs/BACKLOG.md), and [leadership guide](docs/LEADERSHIP.md) describe the broader plan. Confirm proposed owners with the team.
+## Stack
 
-## Getting Started
+Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, Supabase (Postgres with row-level security, Auth, Storage, pgvector), DeepSeek (text generation), Google Gemini (embeddings), Resend (email), Vercel (hosting and the daily cron job).
 
-Use Node.js 22 LTS and npm for a consistent team environment. The baseline was checked with Node.js 22.20.0 and npm 10.9.3. Run commands from the repository root:
+## Requirements
+
+- Node.js 22 LTS and npm
+- A Supabase project (the free tier is enough)
+- API keys for DeepSeek, Google Gemini (Google AI Studio) and Resend
+
+## 1. Install dependencies
 
 ```bash
 npm ci
 cp .env.example .env.local
+```
+
+## 2. Configure environment variables
+
+Fill in `.env.local`. Every value below is a placeholder; keep real keys out of Git (`.env.local` is ignored).
+
+| Variable | Where it comes from | Used for |
+| --- | --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | Supabase: Project Settings, API | Browser and server database access |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Supabase: Project Settings, API Keys | Browser and server database access |
+| `SUPABASE_SECRET_KEY` | Supabase: Project Settings, API Keys (secret key) | Server only: the reminder job, which has no signed-in user |
+| `DEEPSEEK_API_KEY` | platform.deepseek.com | Summaries, chat answers, draft checks |
+| `GEMINI_API_KEY` | aistudio.google.com | Embeddings for passage search |
+| `RESEND_API_KEY` | resend.com | Reminder emails |
+| `CRON_SECRET` | Any random string (`openssl rand -hex 32`) | Protects the reminder route |
+
+Without a verified domain, Resend only delivers to the email address of the Resend account owner. To receive reminders while testing, set that address as the student's `notification_email` in the `profiles` table.
+
+## 3. Set up the database
+
+The schema, row-level security policies, storage bucket and search function are in `supabase/migrations` (001 to 006). Apply them to your project with the Supabase CLI:
+
+```bash
+npx supabase login
+npx supabase link --project-ref your-project-ref
+npx supabase db push
+```
+
+Alternatively, run each migration file in order in the Supabase SQL Editor.
+
+In Supabase, under Authentication, URL Configuration, set the Site URL to `http://localhost:3000` (or your deployed URL) and add `http://localhost:3000/**` to the Redirect URLs, so the sign-up confirmation link works.
+
+If you change the schema, regenerate the TypeScript types:
+
+```bash
+npx supabase gen types --lang=typescript --project-id your-project-ref > src/types/database.ts
+```
+
+## 4. Start the app
+
+```bash
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000.
 
-Fill `.env.local` with the development Supabase URL and publishable key supplied privately by the lead. These variables are setup inputs; the application does not consume them until the clients are implemented. The current starter displays without a Supabase connection. Do not overwrite an already configured `.env.local` when repeating setup.
+## 5. Try a core workflow
 
-Edit `src/app/page.tsx` to change the home page. The page updates as you save.
+There is one user role, **Student**, and no sample data is seeded: each student starts with an empty workspace.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. **Sign up** with a real email address and confirm it from the email Supabase sends.
+2. **Add a course** (name, code, professor).
+3. **Add an assignment** under that course with a due date and priority, then change its status.
+4. **See deadlines** on the dashboard (Due soon) and the Calendar.
+5. **Upload a material** (PDF, DOCX or TXT with selectable text) on the course page, open it, and click Generate summary.
+6. **Ask the study assistant** a question about that course from Chat; the answer lists the materials and passages it used.
+7. **Check a draft:** on an assignment's page, upload the assignment sheet, paste a draft or load a code file, and click Check draft.
 
-## Checks and teamwork
+To run the reminder job by hand (it normally runs daily at 13:00 UTC on Vercel):
+
+```bash
+curl -H "Authorization: Bearer $CRON_SECRET" http://localhost:3000/api/reminders/send
+```
+
+It emails each student their assignments due in exactly 7, 3 or 1 days (rounded up) that have not been reminded yet.
+
+## Checks
 
 ```bash
 npx tsc --noEmit
@@ -32,27 +93,14 @@ npm run lint
 npm run build
 ```
 
-The starter downloads Geist fonts from Google during a production build, which requires network access. No automated test suite or test command is configured yet; add relevant tests as connected features are implemented.
+There is no automated test suite; the manual test results are in the final report.
 
-Audit on October 29, 2026: TypeScript and lint passed. Production build verification was blocked here: the first attempt could not download Google Fonts, and a retry reached a local-process port permission error during CSS processing. A successful production build has not been confirmed. Run the build in the team's normal development environment before marking the baseline fully verified.
+## Deploying
 
-Everyone should branch from the same committed baseline, use the committed lockfile, and open small pull requests with demo steps. One teammate reviews each change. Feature owners implement their own pages, endpoints, migrations, permissions, and tests; coordinate changes to shared contracts and layout.
+The app is deployed on Vercel from the `main` branch. Add every variable from step 2 in the Vercel project's Environment Variables, and set the Supabase Site URL and Redirect URLs to the deployed address. `vercel.json` schedules the reminder job; Vercel sends the `CRON_SECRET` header automatically.
 
-Keep sample-data interface completion separate from connected-feature completion. Keep credentials and real student data out of Git: `.env.example` contains names only and `.env.local` is ignored.
+## Known limits
 
-This starter was generated with create-next-app. The product is inspired by Ahmed's prior StudyBuddy concept; record implementation contributions according to class requirements.
-
-## Framework references
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- A failed reminder email is retried only if the job runs again the same day.
+- On Vercel, uploads larger than 4.5 MB are refused by the platform before the app's 10 MB check.
+- Resend delivers only to the account owner's address until a domain is verified.
